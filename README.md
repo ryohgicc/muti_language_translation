@@ -33,8 +33,9 @@
    ```
 
 3. **配置API Key**
-   - 在网页界面中输入您的火山方舟API Key
-   - 或设置环境变量：`VOLCARK_API_KEY=your_api_key_here`
+   - 在网页界面中点击设置按钮输入您的火山方舟API Key
+   - API Key将自动保存在浏览器cookie中（有效期30天）
+   - 无需手动配置文件，刷新页面后自动加载
 
 4. **启动应用**
    ```bash

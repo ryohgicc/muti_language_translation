@@ -701,8 +701,8 @@
         
         <div class="api-key-section" style="margin-bottom: 8px;">
             <label for="apiKey">API Key:</label>
-            <input type="text" id="apiKey" class="api-key-input" placeholder="输入API Key" value="9f3abd82-a60a-4ca7-ae93-1ec0830bd8cb" style="padding: 6px; margin: 2px 0;">
-            <p style="font-size: 0.75em; color: #666; margin: 2px 0;">本地保存，不会外泄</p>
+            <input type="text" id="apiKey" class="api-key-input" placeholder="请从设置窗口输入API Key" value="" style="padding: 6px; margin: 2px 0;" readonly>
+            <p style="font-size: 0.75em; color: #666; margin: 2px 0;">点击右上角设置按钮输入API Key</p>
         </div>
 
         <div style="margin-bottom: 8px;">
@@ -888,17 +888,43 @@
         
         // 在 window.onload 函数中添加：
         window.onload = function() {
-            const savedApiKey = localStorage.getItem('translationApiKey');
-            if (savedApiKey) {
-                apiKeyInput.value = savedApiKey;
-            }
             generateLanguageSelector(); // 生成语言选择器
+            loadApiKey(); // 加载保存的API Key
         };
         
-        // 保存API Key到本地存储
-        apiKeyInput.addEventListener('change', function() {
-            localStorage.setItem('translationApiKey', apiKeyInput.value);
-        });
+        // 从cookie加载API Key
+        function loadApiKey() {
+            const savedKey = getCookie('translationApiKey');
+            if (savedKey) {
+                apiKey = savedKey;
+                apiKeyInput.value = apiKey;
+                const modalApiKey = document.getElementById('modalApiKey');
+            if (modalApiKey) {
+                modalApiKey.value = apiKey;
+            }
+            }
+        }
+
+        // Cookie操作函数
+        function setCookie(name, value, days = 30) {
+            const expires = new Date();
+            expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
+            document.cookie = name + '=' + encodeURIComponent(value) + ';expires=' + expires.toUTCString() + ';path=/';
+        }
+
+        function getCookie(name) {
+            const nameEQ = name + '=';
+            const ca = document.cookie.split(';');
+            for (let i = 0; i < ca.length; i++) {
+                let c = ca[i];
+                while (c.charAt(0) === ' ') c = c.substring(1, c.length);
+                if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+            }
+            return '';
+        }
+
+        // 加载API Key
+        loadApiKey();
 
         // 添加模态窗口相关变量
         const settingsBtn = document.getElementById('settingsBtn');
@@ -923,10 +949,63 @@
         }
         
         function saveSettings() {
+            const modalApiKey = document.getElementById('modalApiKey');
             const newApiKey = modalApiKey.value.trim();
-            apiKeyInput.value = newApiKey;
-            localStorage.setItem('translationApiKey', newApiKey);
+            if (newApiKey) {
+                apiKey = newApiKey;
+                setCookie('translationApiKey', apiKey, 30);
+                apiKeyInput.value = apiKey;
+                showToast('API Key 保存成功！');
+            }
             closeSettingsModal();
+        }
+        
+        function showToast(message) {
+            // 创建toast元素
+            const toast = document.createElement('div');
+            toast.style.cssText = `
+                position: fixed;
+                top: 20px;
+                right: 20px;
+                background: #4CAF50;
+                color: white;
+                padding: 12px 24px;
+                border-radius: 4px;
+                box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+                z-index: 10000;
+                font-size: 14px;
+                animation: slideIn 0.3s ease-out;
+            `;
+            toast.textContent = message;
+            
+            // 添加动画样式
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from { transform: translateX(100%); opacity: 0; }
+                    to { transform: translateX(0); opacity: 1; }
+                }
+                @keyframes slideOut {
+                    from { transform: translateX(0); opacity: 1; }
+                    to { transform: translateX(100%); opacity: 0; }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            document.body.appendChild(toast);
+            
+            // 2秒后移除toast
+            setTimeout(() => {
+                toast.style.animation = 'slideOut 0.3s ease-out';
+                setTimeout(() => {
+                    if (toast.parentNode) {
+                        toast.parentNode.removeChild(toast);
+                    }
+                    if (style.parentNode) {
+                        style.parentNode.removeChild(style);
+                    }
+                }, 300);
+            }, 2000);
         }
         
         // 事件监听器
@@ -1212,17 +1291,17 @@
         let scrollToTopBtn = document.createElement('button');
         scrollToTopBtn.id = 'scrollToTopBtn';
         scrollToTopBtn.innerHTML = '↑';
-        scrollToTopBtn.style.display = 'block'; // 始终显示按钮
+        scrollToTopBtn.style.display = 'none'; // 初始隐藏按钮
         document.body.appendChild(scrollToTopBtn);
         
-        // 移除滚动事件监听器，因为按钮将始终显示
-        // window.addEventListener('scroll', function() {
-        //     if (window.pageYOffset > 300) {
-        //         scrollToTopBtn.style.display = 'block';
-        //     } else {
-        //         scrollToTopBtn.style.display = 'none';
-        //     }
-        // });
+        // 添加滚动事件监听器，根据滚动距离显示/隐藏按钮
+        window.addEventListener('scroll', function() {
+            if (window.pageYOffset > 100) { // 当滚动超过100px时显示
+                scrollToTopBtn.style.display = 'block';
+            } else {
+                scrollToTopBtn.style.display = 'none';
+            }
+        });
         
         // 添加返回顶部功能的函数
         function addScrollToTopListener(btn) {
