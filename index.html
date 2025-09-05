@@ -4,693 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>多语言翻译</title>
-    <style>
-        body {
-            font-family: sans-serif;
-            margin: 0;
-            padding: 0;
-            background-color: #f4f4f4;
-            min-height: 100vh; /* 修改此处 */
-            display: flex;
-        }
-        .container { 
-            flex: 1;
-            margin: 0;
-            background: #fff; 
-            padding: 20px; 
-            display: flex;
-            flex-direction: column;
-        }
-        #responseArea {
-            gap: 10px; /* 减少网格间距 */
-            padding: 10px; /* 缩小整体内边距 */
-        }
-        .result-item {
-            padding: 10px; /* 缩小内边距 */
-            margin-bottom: 5px; /* 减少底部间距 */
-            border-radius: 3px; /* 缩小圆角 */
-        }
-        h1 { text-align: center; color: #333; }
-        textarea { width: 95%; padding: 10px; margin-bottom: 5px; border: 1px solid #ccc; border-radius: 4px; font-size: 1em; min-height: 80px; }
-        button { padding: 10px 20px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 1em; }
-        button:hover { background-color: #0056b3; }
-        button:disabled { background-color: #cccccc; cursor: not-allowed; }
-        #responseArea { margin-top: 20px; padding: 15px; background-color: #e9e9e9; border: 1px solid #ddd; border-radius: 4px; min-height: 100px; }
-        .result-item { margin-bottom: 10px; padding-bottom: 10px; border-bottom: 1px solid #ccc; }
-        .result-item:last-child { border-bottom: none; }
-        .result-item strong { color: #0056b3; }
-        .loading { text-align: center; color: #555; font-style: italic; }
-        .error { color: red; font-weight: bold; margin-bottom: 10px; }
-        .duration { font-size: 0.9em; color: #666; margin-top: 15px; text-align: right; }
-        #download-btn { background-color: #28a745; margin-top: 15px; }
-        #download-btn:hover { background-color: #218838; }
-        
-        /* 样式 */
-        .result-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-        }
-        .copy-btn {
-            padding: 2px 6px; /* 缩小按钮尺寸 */
-            background-color: #f0f0f0;
-            border: 1px solid #ccc;
-            border-radius: 3px;
-            cursor: pointer;
-            font-size: 0.8em;
-            color: #000;
-            width: auto; /* 自动适应内容宽度 */
-            text-align: right; /* 文案右对齐 */
-            margin-left: auto; /* 将按钮推到右侧 */
-        }
-
-        .copy-btn:hover {
-            background-color: #e0e0e0;
-        }
-
-        .copy-btn.copied {
-            background-color: #28a745;
-            color: white;
-        }
-        .translation-text {
-            transition: background-color 0.2s;
-        }
-        .translation-text:hover {
-            background-color: #f5f5f5;
-        }
-        .api-key-section {
-            display: none;
-        }
-        .api-key-input {
-            margin-bottom: 20px;
-            padding: 10px;
-            background-color: #f8f9fa;
-            border: 1px solid #ddd;
-            border-radius: 4px;
-        }
-        .api-key-input {
-            width: 95%;
-            padding: 8px;
-            margin-top: 5px;
-            border: 1px solid #ccc;
-            border-radius: 4px;
-        }
-        /* 模态窗口样式 */
-        .modal {
-            display: none;
-            position: fixed;
-            z-index: 1000;
-            left: 0;
-            top: 0;
-            width: 100%;
-            height: 100%;
-            background-color: rgba(0,0,0,0.4);
-            animation: fadeIn 0.3s;
-        }
-        
-        .modal-content {
-            background-color: #fefefe;
-            margin: 15% auto;
-            padding: 20px;
-            border: 1px solid #888;
-            border-radius: 8px;
-            width: 90%;
-            max-width: 400px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-            animation: slideIn 0.3s;
-        }
-        
-        .modal-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            border-bottom: 1px solid #eee;
-            padding-bottom: 10px;
-            margin-bottom: 15px;
-        }
-        
-        .modal-header h3 {
-            margin: 0;
-            color: #333;
-        }
-        
-        .close {
-            color: #aaa;
-            font-size: 28px;
-            font-weight: bold;
-            cursor: pointer;
-            line-height: 1;
-        }
-        
-        .close:hover {
-            color: #000;
-        }
-        
-        /* 悬浮返回顶部按钮样式 */
-        #scrollToTopBtn {
-            position: fixed;
-            bottom: 30px;
-            right: 30px;
-            width: 50px;
-            height: 50px;
-            border-radius: 50%;
-            background-color: #007bff;
-            color: white;
-            border: none;
-            cursor: pointer;
-            font-size: 20px;
-            box-shadow: 0 4px 8px rgba(0,0,0,0.3);
-            transition: all 0.3s ease;
-            z-index: 1000;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-        
-        #scrollToTopBtn:hover {
-            background-color: #0056b3;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 12px rgba(0,0,0,0.4);
-        }
-        
-        #scrollToTopBtn:active {
-            transform: translateY(0);
-        }
-        
-        .modal-body {
-            margin-bottom: 15px;
-        }
-        
-        .modal-footer {
-            display: flex;
-            justify-content: flex-end;
-            border-top: 1px solid #eee;
-            padding-top: 15px;
-        }
-        
-        @keyframes fadeIn {
-            from { opacity: 0; }
-            to { opacity: 1; }
-        }
-        
-        @keyframes slideIn {
-            from { transform: translateY(-50px); opacity: 0; }
-            to { transform: translateY(0); opacity: 1; }
-        }
-        
-
-
-            /* 响应式设计 */
-            @media screen and (max-width: 600px) {
-            .modal-content {
-                margin: 20% 10px;
-                width: auto;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <div class="container">
-        <style>
-            :root {
-                --primary-color: #667eea;
-                --secondary-color: #764ba2;
-                --accent-color: #f093fb;
-                --background-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                --card-background: rgba(255, 255, 255, 0.95);
-                --text-primary: #2d3748;
-                --text-secondary: #4a5568;
-                --border-color: #e2e8f0;
-                --success-color: #48bb78;
-                --error-color: #f56565;
-                --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
-                --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-                --shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
-                --border-radius: 0px;
-                --transition: all 0.3s ease;
-            }
-        
-            * {
-                margin: 0;
-                padding: 0;
-                box-sizing: border-box;
-            }
-        
-            body {
-                font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-                background: var(--background-gradient);
-                min-height: 100vh;
-                display: flex;
-                align-items: stretch;
-                justify-content: stretch;
-                padding: 0;
-                margin: 0;
-                line-height: 1.6;
-                width: 100vw;
-                height: auto;
-                overflow-x: hidden;
-                background-attachment: fixed;
-            }
-        
-            .container {
-                background: var(--card-background);
-                backdrop-filter: blur(20px);
-                border-radius: 0;
-                box-shadow: none;
-                padding: 10px 20px;
-                margin: 0;
-                width: 100%;
-                min-height: 100vh;
-                height: auto;
-                overflow-y: visible;
-                display: flex;
-                flex-direction: column;
-            }
-        
-            @keyframes slideUp {
-                from {
-                    opacity: 0;
-                    transform: translateY(30px);
-                }
-                to {
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-        
-            h1 {
-                text-align: center;
-                color: var(--text-primary);
-                font-size: 1.5em;
-                font-weight: 700;
-                margin: 10px 0;
-                background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-                -webkit-background-clip: text;
-                -webkit-text-fill-color: transparent;
-                background-clip: text;
-            }
-        
-            h2 {
-                color: var(--text-primary);
-                font-size: 1.5rem;
-                font-weight: 600;
-                margin: 30px 0 20px 0;
-            }
-        
-            .settings-row {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin-bottom: 25px;
-            }
-        
-            #settingsBtn {
-                background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-                color: white;
-                border: none;
-                padding: 12px 20px;
-                border-radius: 8px;
-                cursor: pointer;
-                font-size: 14px;
-                font-weight: 500;
-                transition: var(--transition);
-                box-shadow: var(--shadow-sm);
-            }
-        
-            #settingsBtn:hover {
-                transform: translateY(-2px);
-                box-shadow: var(--shadow-md);
-            }
-        
-            .form-group {
-                margin-bottom: 25px;
-            }
-        
-            label {
-                display: block;
-                margin-bottom: 8px;
-                font-weight: 600;
-                color: var(--text-primary);
-                font-size: 1rem;
-            }
-        
-            select, textarea, input[type="text"] {
-                width: 100%;
-                padding: 15px;
-                border: 2px solid var(--border-color);
-                border-radius: 8px;
-                font-size: 16px;
-                transition: var(--transition);
-                background-color: #f8fafc;
-            }
-        
-            select:focus, textarea:focus, input[type="text"]:focus {
-                outline: none;
-                border-color: var(--primary-color);
-                background-color: white;
-                box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
-            }
-        
-            textarea {
-                min-height: 60px;
-                resize: vertical;
-                font-family: inherit;
-            }
-        
-            #languageSelector {
-                display: grid;
-                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
-                gap: 12px;
-                background: #f8fafc;
-                padding: 20px;
-                border-radius: 8px;
-                border: 2px solid var(--border-color);
-            }
-        
-            #languageSelector label {
-                display: flex;
-                align-items: center;
-                padding: 10px;
-                background: white;
-                border-radius: 6px;
-                cursor: pointer;
-                transition: var(--transition);
-                box-shadow: var(--shadow-sm);
-            }
-        
-            #languageSelector label:hover {
-                transform: translateY(-1px);
-                box-shadow: var(--shadow-md);
-            }
-        
-            #languageSelector input[type="checkbox"] {
-                margin-right: 8px;
-                width: 18px;
-                height: 18px;
-                cursor: pointer;
-            }
-        
-            button {
-                background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
-                color: white;
-                border: none;
-                padding: 8px 15px;
-                border-radius: 8px;
-                cursor: pointer;
-                font-size: 0.9em;
-                font-weight: 600;
-                transition: var(--transition);
-                box-shadow: var(--shadow-sm);
-                width: 100%;
-                margin: 20px 0;
-            }
-        
-            button:hover:not(:disabled) {
-                transform: translateY(-2px);
-                box-shadow: var(--shadow-md);
-            }
-        
-            button:disabled {
-                background: #cbd5e0;
-                cursor: not-allowed;
-                transform: none;
-            }
-        
-            #download-btn {
-                background: linear-gradient(135deg, var(--success-color), #38a169);
-                margin: 0;
-            }
-        
-            #download-btn:hover:not(:disabled) {
-                background: linear-gradient(135deg, #38a169, #2f855a);
-            }
-        
-            #responseArea {
-                margin-top: 30px;
-                display: grid;
-                grid-template-columns: repeat(2, 1fr);
-                gap: 20px;
-                min-height: auto;
-                height: auto;
-                flex: none;
-                width: 100%;
-                overflow: visible;
-                max-height: none;
-            }
-        
-            .result-item {
-                background: white;
-                padding: 25px;
-                border-radius: 8px;
-                box-shadow: var(--shadow-md);
-                transition: var(--transition);
-                border: 1px solid var(--border-color);
-                height: auto;
-                min-height: auto;
-                overflow: visible;
-                max-height: none;
-            }
-        
-            .result-item:hover {
-                transform: translateY(-3px);
-                box-shadow: var(--shadow-lg);
-            }
-        
-            .result-header {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin-bottom: 15px;
-                padding-bottom: 10px;
-                border-bottom: 1px solid var(--border-color);
-            }
-        
-            .result-item strong {
-                color: var(--primary-color);
-                font-size: 1.1rem;
-                font-weight: 600;
-            }
-        
-            .copy-btn {
-                background: var(--primary-color);
-                color: white;
-                border: none;
-                padding: 2px 6px;
-                border-radius: 3px;
-                cursor: pointer;
-                font-size: 11px;
-                transition: var(--transition);
-                min-width: 40px;
-            }
 
-            .copy-btn:hover {
-                background: var(--secondary-color);
-                transform: scale(1.05);
-            }
-
-            .copy-btn.copied {
-                background: var(--success-color);
-            }
-        
-            .translation-text {
-                font-size: 16px;
-                line-height: 1.7;
-                color: var(--text-secondary);
-                word-wrap: break-word;
-                background: #f8fafc;
-                padding: 15px;
-                border-radius: 6px;
-                margin-top: 10px;
-            }
-        
-            .loading {
-                text-align: center;
-                color: var(--text-secondary);
-                font-size: 1.2rem;
-                padding: 20px;
-                height: auto;
-                min-height: auto;
-            }
-        
-            .loading::after {
-                content: '';
-                display: inline-block;
-                width: 20px;
-                height: 20px;
-                border: 3px solid var(--border-color);
-                border-top-color: var(--primary-color);
-                border-radius: 50%;
-                animation: spin 1s linear infinite;
-                margin-left: 10px;
-            }
-        
-            @keyframes spin {
-                to { transform: rotate(360deg); }
-            }
-        
-            .error {
-                color: var(--error-color);
-                font-weight: 600;
-                padding: 20px;
-                background: #fed7d7;
-                border-radius: 8px;
-                border-left: 4px solid var(--error-color);
-            }
-        
-            .duration {
-                text-align: right;
-                color: var(--text-secondary);
-                font-size: 14px;
-                margin-top: 20px;
-                padding: 15px;
-                background: #f8fafc;
-                border-radius: 8px;
-            }
-        
-            .api-key-section {
-                display: none;
-            }
-        
-            /* 模态窗口样式升级 */
-            .modal {
-                display: none;
-                position: fixed;
-                z-index: 1000;
-                left: 0;
-                top: 0;
-                width: 100%;
-                height: 100%;
-                background-color: rgba(0, 0, 0, 0.5);
-                backdrop-filter: blur(5px);
-                animation: fadeIn 0.3s ease;
-            }
-        
-            .modal-content {
-                background: var(--card-background);
-                backdrop-filter: blur(20px);
-                margin: 10% auto;
-                padding: 30px;
-                border-radius: var(--border-radius);
-                box-shadow: var(--shadow-lg);
-                width: 90%;
-                max-width: 400px;
-                animation: slideIn 0.3s ease;
-            }
-        
-            .modal-header {
-                display: flex;
-                justify-content: space-between;
-                align-items: center;
-                margin-bottom: 25px;
-                padding-bottom: 15px;
-                border-bottom: 1px solid var(--border-color);
-            }
-        
-            .modal-header h3 {
-                margin: 0;
-                color: var(--text-primary);
-                font-size: 1.3rem;
-                font-weight: 600;
-            }
-        
-            .close {
-                color: var(--text-secondary);
-                font-size: 28px;
-                font-weight: bold;
-                cursor: pointer;
-                transition: var(--transition);
-            }
-        
-            .close:hover {
-                color: var(--text-primary);
-                transform: scale(1.1);
-            }
-        
-            .modal-body {
-                margin-bottom: 25px;
-            }
-        
-            .modal-footer {
-                display: flex;
-                gap: 10px;
-                justify-content: flex-end;
-            }
-        
-            #saveApiKey, #cancelSettings {
-                padding: 12px 24px;
-                margin: 0;
-                width: auto;
-            }
-        
-            #cancelSettings {
-                background: #e2e8f0;
-                color: var(--text-primary);
-            }
-        
-            @keyframes fadeIn {
-                from { opacity: 0; }
-                to { opacity: 1; }
-            }
-        
-            @keyframes slideIn {
-                from { 
-                    opacity: 0;
-                    transform: translateY(-50px);
-                }
-                to { 
-                    opacity: 1;
-                    transform: translateY(0);
-                }
-            }
-        
-            /* 响应式设计 */
-            @media screen and (max-width: 768px) {
-                body {
-                    padding: 0;
-                    margin: 0;
-                }
-        
-                .container {
-                    padding: 20px;
-                    border-radius: 0;
-                    min-height: 100vh;
-                }
-        
-                h1 {
-                    font-size: 2rem;
-                }
-        
-                #languageSelector {
-                    grid-template-columns: 1fr;
-                }
-        
-                #responseArea {
-                    grid-template-columns: 1fr;
-                }
-        
-                .modal-content {
-                    margin: 10px;
-                    padding: 25px;
-                    width: calc(100% - 20px);
-                }
-            }
-        
-            @media screen and (max-width: 480px) {
-                .container {
-                    padding: 15px;
-                }
-        
-                h1 {
-                    font-size: 1.8rem;
-                }
-        
-                button {
-                    padding: 14px 28px;
-                    font-size: 16px;
-                }
-            }
-        </style>
-    <div class="container">
         <!-- 标题和设置按钮在同一行 -->
         <div style="display: flex; justify-content: flex-start; align-items: center; gap: 15px; margin-bottom: 20px;">
             <h1 style="margin: 0;">多语言翻译助手</h1>
@@ -751,14 +69,20 @@
     <!-- 设置模态窗口 -->
     <div id="settingsModal" class="modal">
         <div class="modal-content">
-            <div class="modal-header">
-                <h3>API 设置</h3>
-                <span class="close">&times;</span>
+            <div class="modal-header" style="display: flex; justify-content: space-between; align-items: center;">
+                <h3 style="margin: 0;">API 设置</h3>
+                <div style="display: flex; align-items: center; gap: 10px;">
+                    <button id="clearStorage" style="background-color: #dc3545; color: white; padding: 6px 12px; border: none; border-radius: 4px; cursor: pointer; font-size: 12px;">清除数据</button>
+                    <span class="close">&times;</span>
+                </div>
             </div>
             <div class="modal-body">
                 <label for="modalApiKey">火山方舟 API Key:</label>
                 <input type="password" id="modalApiKey" class="api-key-input" placeholder="输入您的API Key" style="width: 100%; margin: 10px 0;">
-                <p style="font-size: 0.8em; color: #666; margin: 0;">注意：API Key将保存在本地浏览器中，不会发送到其他服务器。</p>
+                
+                <label for="modalModel">模型选择:</label>
+                <input type="text" id="modalModel" class="api-key-input" placeholder="输入模型ID，例如：ep-20250509112135-sp6xr" style="width: 100%; margin: 10px 0;">
+                <p style="font-size: 0.8em; color: #666; margin: 0;">注意：API Key和模型ID将保存在本地浏览器中，不会发送到其他服务器。</p>
             </div>
             <div class="modal-footer">
                 <button id="saveApiKey" style="background-color: #007bff; color: white; padding: 8px 16px; border: none; border-radius: 4px; cursor: pointer;">保存</button>
@@ -777,6 +101,8 @@
         const apiKeyInput = document.getElementById('apiKey');
         const modeSelect = document.getElementById('modeSelect'); // 获取模式选择元素
         const backgroundInput = document.getElementById('backgroundInput'); // 获取背景输入元素
+        
+
         
         // 定义语言列表（包含语言代码和显示名称）
         const languageOptions = [
@@ -886,51 +212,101 @@
             duration: 0
         };
         
+        // 全局变量
+        let apiKey = '';
+        let modelId = ''; // 模型ID，需要用户输入
+        
         // 在 window.onload 函数中添加：
         window.onload = function() {
             generateLanguageSelector(); // 生成语言选择器
-            loadApiKey(); // 加载保存的API Key
+            loadSettings(); // 加载保存的设置
         };
         
-        // 从cookie加载API Key
-        function loadApiKey() {
-            const savedKey = getCookie('translationApiKey');
+        // 确保DOM完全加载后再执行
+        document.addEventListener('DOMContentLoaded', function() {
+            loadSettings();
+        });
+        
+        // 从localStorage加载设置
+        function loadSettings() {
+            console.log('Loading settings from localStorage...');
+            const savedKey = getLocalStorage('translationApiKey');
+            const savedModel = getLocalStorage('translationModel');
+            console.log('Saved API Key:', savedKey ? 'Found' : 'Not found');
+            console.log('Saved Model:', savedModel ? savedModel : 'Not found');
+            
             if (savedKey) {
                 apiKey = savedKey;
-                apiKeyInput.value = apiKey;
+                const apiKeyInput = document.getElementById('apiKey');
+                if (apiKeyInput) {
+                    apiKeyInput.value = apiKey;
+                }
                 const modalApiKey = document.getElementById('modalApiKey');
-            if (modalApiKey) {
-                modalApiKey.value = apiKey;
+                if (modalApiKey) {
+                    modalApiKey.value = apiKey;
+                }
             }
+            
+            if (savedModel) {
+                modelId = savedModel;
+                const modalModel = document.getElementById('modalModel');
+                if (modalModel) {
+                    modalModel.value = modelId;
+                }
+            }
+            // 不再设置默认模型ID，用户必须输入
+        }
+
+        // localStorage操作函数
+        function setLocalStorage(key, value) {
+            try {
+                localStorage.setItem(key, value);
+                return true;
+            } catch (error) {
+                console.error('localStorage保存失败:', error);
+                return false;
             }
         }
 
-        // Cookie操作函数
-        function setCookie(name, value, days = 30) {
-            const expires = new Date();
-            expires.setTime(expires.getTime() + (days * 24 * 60 * 60 * 1000));
-            document.cookie = name + '=' + encodeURIComponent(value) + ';expires=' + expires.toUTCString() + ';path=/';
-        }
-
-        function getCookie(name) {
-            const nameEQ = name + '=';
-            const ca = document.cookie.split(';');
-            for (let i = 0; i < ca.length; i++) {
-                let c = ca[i];
-                while (c.charAt(0) === ' ') c = c.substring(1, c.length);
-                if (c.indexOf(nameEQ) === 0) return decodeURIComponent(c.substring(nameEQ.length, c.length));
+        function getLocalStorage(key) {
+            try {
+                return localStorage.getItem(key) || '';
+            } catch (error) {
+                console.error('localStorage读取失败:', error);
+                return '';
             }
-            return '';
+        }
+        
+        function removeLocalStorage(key) {
+            try {
+                localStorage.removeItem(key);
+                return true;
+            } catch (error) {
+                console.error('localStorage删除失败:', error);
+                return false;
+            }
+        }
+        
+        function clearAllStorage() {
+            try {
+                localStorage.removeItem('translationApiKey');
+                localStorage.removeItem('translationModel');
+                return true;
+            } catch (error) {
+                console.error('localStorage清除失败:', error);
+                return false;
+            }
         }
 
-        // 加载API Key
-        loadApiKey();
+
 
         // 添加模态窗口相关变量
         const settingsBtn = document.getElementById('settingsBtn');
         const settingsModal = document.getElementById('settingsModal');
         const modalApiKey = document.getElementById('modalApiKey');
+        const modalModel = document.getElementById('modalModel');
         const saveApiKeyBtn = document.getElementById('saveApiKey');
+        const clearStorageBtn = document.getElementById('clearStorage');
         const cancelSettingsBtn = document.getElementById('cancelSettings');
         const closeBtn = document.querySelector('.close');
         
@@ -941,6 +317,7 @@
         function openSettingsModal() {
             settingsModal.style.display = 'block';
             modalApiKey.value = apiKeyInput.value; // 同步当前值
+            modalModel.value = modelId || ''; // 同步模型值，不设置默认值
             modalApiKey.focus();
         }
         
@@ -950,24 +327,47 @@
         
         function saveSettings() {
             const modalApiKey = document.getElementById('modalApiKey');
+            const modalModel = document.getElementById('modalModel');
             const newApiKey = modalApiKey.value.trim();
-            if (newApiKey) {
-                apiKey = newApiKey;
-                setCookie('translationApiKey', apiKey, 30);
-                apiKeyInput.value = apiKey;
-                showToast('API Key 保存成功！');
+            const newModel = modalModel.value.trim();
+            
+            if (!newApiKey) {
+                showToast('请输入API Key！', 'error');
+                return;
             }
-            closeSettingsModal();
+            
+            if (!newModel) {
+                showToast('请输入模型ID！', 'error');
+                return;
+            }
+            
+            apiKey = newApiKey;
+              modelId = newModel;
+              setLocalStorage('translationApiKey', apiKey);
+              setLocalStorage('translationModel', modelId);
+              
+              console.log('Settings saved to localStorage:');
+              console.log('API Key saved:', apiKey ? 'Yes' : 'No');
+              console.log('Model ID saved:', modelId);
+             
+             const apiKeyInput = document.getElementById('apiKey');
+             if (apiKeyInput) {
+                 apiKeyInput.value = apiKey;
+             }
+             
+             showToast('设置保存成功！');
+             closeSettingsModal();
         }
         
-        function showToast(message) {
+        function showToast(message, type = 'success') {
             // 创建toast元素
             const toast = document.createElement('div');
+            const backgroundColor = type === 'error' ? '#f44336' : '#4CAF50';
             toast.style.cssText = `
                 position: fixed;
                 top: 20px;
                 right: 20px;
-                background: #4CAF50;
+                background: ${backgroundColor};
                 color: white;
                 padding: 12px 24px;
                 border-radius: 4px;
@@ -1008,11 +408,29 @@
             }, 2000);
         }
         
+        // 清除存储数据函数
+        function clearStorageData() {
+            if (confirm('确定要清除所有保存的API Key和模型ID吗？此操作不可撤销。')) {
+                clearAllStorage();
+                // 清空输入框
+                modalApiKey.value = '';
+                modalModel.value = '';
+                const apiKeyInput = document.getElementById('apiKey');
+                if (apiKeyInput) {
+                    apiKeyInput.value = '';
+                }
+                apiKey = '';
+                modelId = '';
+                showToast('存储数据已清除！', 'success');
+            }
+        }
+        
         // 事件监听器
         settingsBtn.addEventListener('click', openSettingsModal);
         closeBtn.addEventListener('click', closeSettingsModal);
         cancelSettingsBtn.addEventListener('click', closeSettingsModal);
         saveApiKeyBtn.addEventListener('click', saveSettings);
+        clearStorageBtn.addEventListener('click', clearStorageData);
         
         // 点击模态窗口外部关闭
         window.addEventListener('click', function(event) {
@@ -1051,6 +469,13 @@
             
             if (!apiKey) {
                 responseArea.innerHTML = '<p class="error">请输入API Key！</p>';
+                durationArea.innerHTML = '';
+                downloadContainer.style.display = 'none';
+                return;
+            }
+            
+            if (!modelId) {
+                responseArea.innerHTML = '<p class="error">请输入模型ID！</p>';
                 durationArea.innerHTML = '';
                 downloadContainer.style.display = 'none';
                 return;
@@ -1095,7 +520,7 @@
                                 "Authorization": `Bearer ${apiKey}`
                             },
                             body: JSON.stringify({
-                                model: "ep-20250509112135-sp6xr",
+                                model: modelId,
                                 messages: messages,
                                 stream: false
                             })
